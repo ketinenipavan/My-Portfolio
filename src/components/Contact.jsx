@@ -57,6 +57,7 @@ export default function Contact() {
   const [errors, setErrors] = useState({});
   const [feedback, setFeedback] = useState(null);
   const [socialNotice, setSocialNotice] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -69,7 +70,7 @@ export default function Contact() {
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const validationErrors = validateForm(formData);
 
@@ -83,16 +84,36 @@ export default function Contact() {
     }
 
     setErrors({});
-    setFeedback({
-      type: 'success',
-      text: `Thank you, ${formData.name.trim()}! Your message has been validated and prepared. You can also send it directly to ${personalInfo.email}.`,
-      mailtoHref: `mailto:${personalInfo.email}?subject=${encodeURIComponent(
-        formData.subject.trim()
-      )}&body=${encodeURIComponent(
-        `Name: ${formData.name.trim()}\nEmail: ${formData.email.trim()}\n\n${formData.message.trim()}`
-      )}`,
-    });
-    setFormData(initialForm);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Unable to send your message. Please try again.');
+      }
+
+      setFeedback({
+        type: 'success',
+        text: `Thank you, ${formData.name.trim()}! Your message was sent to ${personalInfo.email}.`,
+      });
+      setFormData(initialForm);
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text:
+          error instanceof Error
+            ? error.message
+            : `Unable to send your message. Please email ${personalInfo.email} directly.`,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSocialPlaceholder = (platform) => {
@@ -319,27 +340,19 @@ export default function Contact() {
                   )}
                   <div>
                     <div>{feedback.text}</div>
-                    {feedback.mailtoHref && (
-                      <a
-                        href={feedback.mailtoHref}
-                        style={{
-                          display: 'inline-block',
-                          marginTop: '6px',
-                          textDecoration: 'underline',
-                          fontWeight: 600,
-                        }}
-                      >
-                        Open in Email Client
-                      </a>
-                    )}
                   </div>
                 </div>
               )}
 
               <div>
-                <button type="submit" className="btn btn-primary">
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting}
+                >
                   <Send size={17} aria-hidden="true" />
-                  <span>Send Message</span>
+                  <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>
                 </button>
               </div>
             </form>
