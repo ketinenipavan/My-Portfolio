@@ -849,6 +849,21 @@
   gap: 18px;
 }
 
+.contact__honeypot {
+  position: absolute;
+  left: -10000px;
+}
+
+.contact__spinner {
+  animation: contact-spinner-rotate 0.9s linear infinite;
+}
+
+@keyframes contact-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
